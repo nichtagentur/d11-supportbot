@@ -31,7 +31,7 @@ def test_money_words():
 
 
 def test_secret_words():
-    for w in ["sk-or-abc", "API key", "Passwort", "Token"]:
+    for w in ["sk-abc", "API key", "Passwort", "Token"]:
         assert chk("Ticket %s %s" % (T, w)), w
 
 
