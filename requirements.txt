@@ -1,0 +1,3 @@
+# runtime: standard library only (urllib, imaplib, email)
+# tests: pip install pytest
+pytest
