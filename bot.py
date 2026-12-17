@@ -17,7 +17,7 @@ import shop as shopmod
 import texts
 
 STOP_DATE = date(2026, 12, 18)
-GO_LIVE = datetime(2026, 12, 17, 13, 10, tzinfo=timezone.utc)  # 14:10 Vienna: older mails are left alone  # after this Vienna date the bot exits 0 immediately
+GO_LIVE = datetime(2026, 12, 17, 13, 0, tzinfo=timezone.utc)  # 14:00 Vienna: older mails are left alone
 ESCALATE_CATS = {"termin_aendern", "storno", "beschwerde", "sonstiges"}
 
 
@@ -178,11 +178,6 @@ def _decide(uid, msg, deps, dry, frm, subject, body, ticket, dec):
     if not dry:
         shop.log(ticket, "note", text="hash:" + h)
 
-    if filters.sender_limit_reached(sender_tickets, today):
-        return esc("limit", "sie", "", "Limit: mehr als %d Antworten pro Absender und Tag" % filters.MAX_PER_SENDER, silent=True)
-    if filters.total_limit_reached(_safe(deps, dry, shop.tickets, []), today):
-        return esc("limit", "sie", "", "Limit: mehr als %d Antworten insgesamt heute" % filters.MAX_TOTAL, silent=True)
-
     try:
         facts = texts.facts_text(shop.catalog(), cfg.base_url)
         c = classify.classify(subject, body, facts, deps.ai)
@@ -198,6 +193,11 @@ def _decide(uid, msg, deps, dry, frm, subject, body, ticket, dec):
             shop.log(ticket, "ignored", category="spam", text="Spam", status="ignoriert")
             deps.mbox.move(uid, "Junk")
         return dec
+    # limits only count when the bot would write to the customer (spam above never reaches this point)
+    if filters.sender_limit_reached(sender_tickets, today):
+        return esc(cat, anrede, c["antwortentwurf"], "Limit: mehr als %d Antworten pro Absender und Tag" % filters.MAX_PER_SENDER, silent=True)
+    if filters.total_limit_reached(_safe(deps, dry, shop.tickets, []), today):
+        return esc(cat, anrede, c["antwortentwurf"], "Limit: mehr als %d Antworten insgesamt heute" % filters.MAX_TOTAL, silent=True)
     if c["sicher"] != "ja":
         return esc(cat, anrede, c["antwortentwurf"], "KI ist nicht sicher")
     if cat in ESCALATE_CATS:

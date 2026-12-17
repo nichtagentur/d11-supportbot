@@ -76,3 +76,11 @@ def test_mails_before_go_live_are_left_alone():
     assert filters.before_go_live(old, go_live) is True
     assert filters.before_go_live(new, go_live) is False
     assert filters.before_go_live(nodate, go_live) is False
+
+
+def test_fixed_server_folders_are_used():
+    import mailbox as mb
+    assert mb.target_folder("Bot/Beantwortet") == "Archive"
+    assert mb.target_folder("Bot/Eskaliert") == "Archive"
+    assert mb.target_folder("Bot/Ignoriert") == "Archive"
+    assert mb.target_folder("Junk") == "Junk"

@@ -30,6 +30,7 @@ class Mailbox:
         return '"%s"' % folder.replace("/", self.delim)
 
     def ensure_folders(self):
+        return  # folders are fixed on this server ("[CANNOT] Folders are fixed")
         typ, data = self.c.list()
         names = {d.decode(errors="replace").rsplit(" ", 1)[-1].strip('"') for d in data or [] if d}
         for f in ("Bot",) + FOLDERS:
@@ -50,6 +51,13 @@ class Mailbox:
         return out
 
     def move(self, uid, folder):
+        """The server has fixed folders (INBOX, Archive, Junk, ...): handled mails go to Archive. Never raises."""
+        try:
+            self._move(uid, target_folder(folder))
+        except Exception as e:
+            print("Verschieben fehlgeschlagen (uid=%s): %s" % (uid, type(e).__name__))
+
+    def _move(self, uid, folder):
         dest = self._name(folder)
         if "MOVE" in self.caps:
             typ, _ = self.c.uid("MOVE", uid, dest)
@@ -66,6 +74,10 @@ class Mailbox:
             self.c.logout()
         except Exception:
             pass
+
+
+def target_folder(folder):
+    return "Archive" if folder.startswith("Bot/") else folder
 
 
 class Mailer:

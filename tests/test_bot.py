@@ -199,3 +199,11 @@ def test_stop_date():
 def test_main_exits_zero_after_stop(monkeypatch):
     monkeypatch.setattr(bot, "now_utc", lambda: datetime(2027, 1, 1, tzinfo=timezone.utc))
     assert bot.main(["--once"]) == 0
+
+
+def test_spam_over_limit_goes_to_junk_without_alarm(deps):
+    ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    deps.shop.tickets_data = [{"customerEmail": "kunde@example.com", "events": [{"kind": "reply", "at": ms}] * 3}]
+    deps.ai = ai_json(kategorie="spam")
+    d = run(deps, make_mail())
+    assert d["action"] == "spam" and not deps.shop.notifies and not deps.mailer.sent
