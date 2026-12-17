@@ -16,7 +16,8 @@ import policy
 import shop as shopmod
 import texts
 
-STOP_DATE = date(2026, 12, 18)  # after this Vienna date the bot exits 0 immediately
+STOP_DATE = date(2026, 12, 18)
+GO_LIVE = datetime(2026, 12, 17, 13, 10, tzinfo=timezone.utc)  # 14:10 Vienna: older mails are left alone  # after this Vienna date the bot exits 0 immediately
 ESCALATE_CATS = {"termin_aendern", "storno", "beschwerde", "sonstiges"}
 
 
@@ -231,6 +232,8 @@ def _decide(uid, msg, deps, dry, frm, subject, body, ticket, dec):
 def run_once(deps, dry_run=False):
     out = []
     for uid, msg in deps.mbox.fetch_inbox():
+        if filters.before_go_live(msg, GO_LIVE):
+            continue
         try:
             d = process(uid, msg, deps, dry=dry_run)
         except Exception as e:

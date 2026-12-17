@@ -78,3 +78,15 @@ def find_duplicate(tickets, h, now_ms, window_ms=24 * 3600 * 1000):
             if (e.get("text") or "") == "hash:" + h and 0 <= now_ms - e.get("at", 0) <= window_ms:
                 return t
     return None
+
+
+def before_go_live(msg, go_live):
+    """Mails older than the bot's start stay untouched in the inbox (old foreign test traffic)."""
+    from email.utils import parsedate_to_datetime
+    try:
+        sent = parsedate_to_datetime(str(msg.get("Date", "")))
+    except (TypeError, ValueError):
+        return False
+    if sent is None or sent.tzinfo is None:
+        return False
+    return sent < go_live

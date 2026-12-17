@@ -63,3 +63,16 @@ def test_find_duplicate_window():
     assert filters.find_duplicate([t], "abc", now_ms)["number"] == "T-1"
     assert filters.find_duplicate([t], "abc", now_ms + 25 * 3600_000) is None
     assert filters.find_duplicate([t], "zzz", now_ms) is None
+
+
+def test_mails_before_go_live_are_left_alone():
+    from email.message import EmailMessage
+    from datetime import datetime, timezone
+    import filters
+    old, new, nodate = EmailMessage(), EmailMessage(), EmailMessage()
+    old["Date"] = "Thu, 17 Dec 2026 10:00:00 +0100"
+    new["Date"] = "Thu, 17 Dec 2026 14:30:00 +0100"
+    go_live = datetime(2026, 12, 17, 12, 45, tzinfo=timezone.utc)  # 13:45 Vienna
+    assert filters.before_go_live(old, go_live) is True
+    assert filters.before_go_live(new, go_live) is False
+    assert filters.before_go_live(nodate, go_live) is False
